@@ -59,6 +59,8 @@ url: https://raw.githubusercontent.com/zaochih/stash-rules/refs/heads/release/ge
 - `extra/<列表名>`：追加到上游同名列表末尾（不存在则新建），用 v2fly 源语法（`domain:` / `full:` / `regexp:` / `include:` / `@attr`）。
   在所有 PR 之后应用；与上游重复的条目会被官方工具自动去重。
 
+`extra/pcdn` 是自建的 PCDN 列表（来源见文件头），含通配规则，拦截时 `geosite/pcdn.mrs` 和 `geosite/pcdn.classical.list` 都要引用。
+
 ### regexp / keyword 的 classical 输出 `regex.list`
 
 `regex.list` 里的列表（格式同 `geosite.list`）会额外输出 `<name>.classical.list`，每行 `DOMAIN-REGEX,...` 或 `DOMAIN-KEYWORD,...`，

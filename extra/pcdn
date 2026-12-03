@@ -1,0 +1,80 @@
+# 自建列表（上游没有）：PCDN / P2P 分发域名，用于 REJECT。
+# 2026-12-03 手工快照，不自动跟随上游。主体是 Cats-Team/AdRules（0BSD）mod/rules/dns-rules.txt 的
+# 「Pcdn BlockList by MkQtS and tianming25」一段：||x^ → domain:，带 * 的转成 regexp:。
+
+bsccdn.net
+dyp2p-ali.douyucdn.cn
+dyp2p-hw.douyucdn.cn
+fileserverpcdn.cdn.huya.com
+kuiniuca.com
+livewebbs2pcdn.msstatic.com
+mcdn.bilivideo.cn
+mcdn.bilivideo.com
+onethingpcs.com
+p2p-ali.douyucdn.cn
+p2p.huya.com
+p2p.qq.com
+p2pchunk-hw.douyucdn.cn
+p2pchunk-table.douyucdn.cn
+p2pchunk-ws.douyucdn.cn
+p2perrorlog.douyucdn.cn
+p2plive-ali.douyucdn.cn
+p2plive-ws.douyucdn.cn
+p2plog.douyucdn.cn
+p2ptun.qq.com
+p2pupdate.gamedl.qq.com
+p2pupgrade.gamedl.qq.com
+p2pvod-ws.douyucdn.cn
+pcdn.yximgs.com
+pkoplink.com
+pp-cdnfile1pcdn.msstatic.com
+qn-cdnfile1pcdn.msstatic.com
+qn-fileserverpcdn.cdn.huya.com
+qn-hydlpcdn.cdn.huya.com
+qn-livewebbs2pcdn.msstatic.com
+saxysec.com
+stun.douyucdn.cn
+stun.hitv.com
+stun1.douyucdn.cn
+szbdyd.com
+tp2p.kg.qq.com
+uhabo.com
+xy-cdnfile1pcdn.msstatic.com
+xy-fileserverpcdn.cdn.huya.com
+xy-livewebbs2pcdn.msstatic.com
+xycdn.com
+
+# 快手、live-voip / video-voip 的 P2P 拉流
+ali-p2p-v2.pull.yximgs.com
+ali-p2p.pull.yximgs.com
+hw-p2p-pull.live-voip.com
+hw-p2p-pull.video-voip.com
+hw-p2p-v2.pull.yximgs.com
+hw-p2p.pull.yximgs.com
+ks-p2p-v2.pull.yximgs.com
+ks-p2p.pull.yximgs.com
+tx-p2p-pull.live-voip.com
+tx-p2p-pull.video-voip.com
+tx-p2p-v2.pull.yximgs.com
+tx-p2p.pull.yximgs.com
+ws-p2p-pull.live-voip.com
+ws-p2p-pull.video-voip.com
+ws-p2p-v2.pull.yximgs.com
+ws-p2p.pull.yximgs.com
+
+# 通配符条目
+regexp:(^|\.)ali-p2p.*pull.*com$
+regexp:(^|\.)hw-p2p.*pull.*com$
+regexp:(^|\.)ks-p2p.*pull.*com$
+regexp:(^|\.)ts-p2p.*pull.*com$
+regexp:(^|\.)ws-p2p.*pull.*com$
+regexp:(^|\.)p2pup.*\.gamedl\.qq\.com$
+regexp:(^|\.)qn-.*pcdn\.cdn\.huya\.com$
+regexp:(^|\.)qn-.*pcdn\.cdn\.msstatic\.com$
+regexp:(^|\.)xy-.*pcdn\.msstatic\.com$
+
+# AdRules 之外的补充
+# 网易云音乐（V2EX t/1127079）；只拦这个子域名
+full:sd-gl.xinqiucc.com
+# 哔哩哔哩
+edge.mountaintoys.cn
