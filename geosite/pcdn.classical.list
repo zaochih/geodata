@@ -1,0 +1,9 @@
+DOMAIN-REGEX,(^|\.)ali-p2p.*pull.*com$
+DOMAIN-REGEX,(^|\.)hw-p2p.*pull.*com$
+DOMAIN-REGEX,(^|\.)ks-p2p.*pull.*com$
+DOMAIN-REGEX,(^|\.)p2pup.*\.gamedl\.qq\.com$
+DOMAIN-REGEX,(^|\.)qn-.*pcdn\.cdn\.huya\.com$
+DOMAIN-REGEX,(^|\.)qn-.*pcdn\.cdn\.msstatic\.com$
+DOMAIN-REGEX,(^|\.)ts-p2p.*pull.*com$
+DOMAIN-REGEX,(^|\.)ws-p2p.*pull.*com$
+DOMAIN-REGEX,(^|\.)xy-.*pcdn\.msstatic\.com$
