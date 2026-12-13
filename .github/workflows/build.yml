@@ -126,7 +126,7 @@ jobs:
       - name: Convert to mrs
         env:
           GH_TOKEN: ${{ github.token }}
-        run:python3 scripts/build.py --plain-dir plain --out-dir dist --mihomo ./mihomo
+        run: python3 scripts/build.py --plain-dir plain --out-dir dist --mihomo ./mihomo
 
       - name: Publish to release branch
         run: |
