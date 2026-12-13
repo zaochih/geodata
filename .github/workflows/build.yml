@@ -124,7 +124,9 @@ jobs:
           (cd community && go run ./ --datapath=./data --outputdir="$GITHUB_WORKSPACE/plain" --exportlists="$names")
 
       - name: Convert to mrs
-        run: python3 scripts/build.py --plain-dir plain --out-dir dist --mihomo ./mihomo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run:python3 scripts/build.py --plain-dir plain --out-dir dist --mihomo ./mihomo
 
       - name: Publish to release branch
         run: |

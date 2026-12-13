@@ -14,10 +14,12 @@ import argparse
 import gzip
 import ipaddress
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import tomllib
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
@@ -128,7 +130,12 @@ def as_list(value) -> list:
 
 
 def fetch_bytes(url: str, retries: int = 1) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "stash-rules-build"})
+    headers = {"User-Agent": "stash-rules-build"}
+    # Actions runner 共用出口 IP，匿名请求 api.github.com 常被限流；只给 api.github.com 带 token，不发给其他站点
+    token = os.environ.get("GH_TOKEN")
+    if token and urllib.parse.urlsplit(url).hostname == "api.github.com":
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, headers=headers)
     for attempt in range(retries):
         try:
             with urllib.request.urlopen(req, timeout=300) as resp:
