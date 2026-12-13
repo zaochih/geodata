@@ -192,6 +192,7 @@ def source_networks(src: dict) -> list:
     url   `url`：每行一个 CIDR 的文本，或 Google 风格 JSON；加 `keys` 则按顶层是 {键: [CIDR...]} 的 JSON 取这几个键（如 api.github.com/meta）
     bgp   `origin_cc_not`：全球路由表里起源 AS 不登记在该国家/地区的前缀（多起源时有一个不是就算）。
           路由表用 CAIDA RouteViews prefix2as，AS 归属只查 APNIC，所以只适用于亚太的国家/地区
+    derpmap  Tailscale 官方 DERP map 里所有中继节点的 IPv4/IPv6（tailscaled 按这里的 IP 直接连，不一定经过 DNS）
     任何来源都可以带 `exclude = [来源...]`，只从这一个来源里扣除"""
     nets = _source_networks(src)
     if "exclude" in src:
@@ -201,6 +202,11 @@ def source_networks(src: dict) -> list:
 
 def _source_networks(src: dict) -> list:
     kind = src["type"]
+    if kind == "derpmap":
+        # 链接不写进 geoip.toml：没有 Last-Modified，写进去会让工作流每天都判定有变化
+        regions = json.loads(fetch("https://login.tailscale.com/derpmap/default", retries=3))["Regions"]
+        ips = [n.get(k) for r in regions.values() for n in r["Nodes"] for k in ("IPv4", "IPv6")]
+        return [ipaddress.ip_network(i) for i in ips if i and i != "none"]  # "none" 表示该节点不用这一族地址
     if kind == "bgp":
         local = apnic_asns(src["origin_cc_not"])
         return [net for net, asns in global_routes() if asns and not asns <= local]

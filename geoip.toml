@@ -7,7 +7,8 @@
 #   { type = "m365", areas = ["Skype"] }                  Microsoft 365 endpoints 接口（areas 可选：Common/Exchange/SharePoint/Skype，缺省全取）
 #   { type = "asn", asn = [12345] }                     RIPEstat 查询该 AS 当前宣告的前缀（可写单个数字或列表）
 #   { type = "cidr", cidr = ["1.2.3.0/24"] }              直接写 CIDR（可写单个字符串或列表）
-#   { type = "bgp", origin_cc_not = "CN" }                全球路由表（CAIDA RouteViews prefix2as）里起源 AS 不登记在该国家/地区的前缀；
+#   { type = "derpmap" }                                  Tailscale 官方 DERP map 里中继节点的 IP
+#   { type = "bgp", origin_cc_not = "CN" }               全球路由表（CAIDA RouteViews prefix2as）里起源 AS 不登记在该国家/地区的前缀；
 #                                                         AS 归属只查 APNIC 统计文件，只适用于亚太的国家/地区
 # 任何来源都可以加 exclude = [来源...]，只从这一个来源里扣除（表级 exclude 扣的是全部来源的并集）。
 # 产物路径：release 分支 geoip/<name>.mrs（同名 .list 是明文，方便排查）。
@@ -69,3 +70,8 @@ include = [
 #   2620:0:1b00::/45（APPLE-WWNET）、2001:506:200::/40（APPLE-INTERNAL）、
 #   192.12.74.0/24、192.42.249.0/24、204.79.190.0/24（ARIN 登记 Apple 的老 C 类段）、
 #   192.35.50.0/24、198.183.16.0/20（Claris）
+
+# Tailscale DERP 中继节点。tailscaled 常按 DERP map 里的 IP 直接连，连接上没有域名，域名规则匹配不到。
+# 只有中继，不含控制面（controlplane/login.tailscale.com），控制面可以照常走代理。
+[tailscale-derp]
+include = [{ type = "derpmap" }]
