@@ -74,7 +74,9 @@ url: https://raw.githubusercontent.com/zaochih/stash-rules/refs/heads/release/ge
 
 ### IP 段 `geoip.toml`
 
-从官方来源生成 `ipcidr` 类型的 mrs（目前有 `telegram`、`google`、`github`、`apple`）。`apple` 没有官方订阅，用 ARIN/APNIC 的注册信息和 Apple 官方文档，不展开 AS（BGP 宣告可能被污染），产物在 `release` 分支的 `geoip/` 下。`google` 用 `goog.json` 扣掉 `cloud.json`，只保留 Google 自家服务，不含 GCP 客户的地址。
+从官方来源生成 `ipcidr` 类型的 mrs（目前有 `cn`、`telegram`、`google`、`github`、`microsoft365`、`apple`），产物在 `release` 分支的 `geoip/` 下。`apple` 没有官方订阅，Apple 自有 AS 的宣告之外，再写死 ARIN/APNIC 注册信息和 Apple 官方文档里的段兜底。`google` 用 `goog.json` 扣掉 `cloud.json`，只保留 Google 自家服务，不含 GCP 客户的地址。
+`cn` 是 [china-operator-ip](https://github.com/gaoyifan/china-operator-ip) 的 BGP 列表 `china46`，加上 RIR 登记给国内、但没有被境外 AS 在全球宣告的段（全球路由表用 CAIDA RouteViews prefix2as）。
+只用 BGP 列表（Xray 的 `in-cn`、Loyalsoldier 的 `cn`）时，"国内登记、只在国内宣告"的地址会漏掉，走代理又连不上。
 用于域名嗅探不到、直接连 IP 的场景（如 Telegram），规则里记得带 `no-resolve`：
 
 ```yaml

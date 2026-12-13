@@ -11,6 +11,7 @@
   geoip.toml    官方 IP 段（可扣除子集），输出 geoip/<name>.mrs（ipcidr）
 """
 import argparse
+import gzip
 import ipaddress
 import json
 import subprocess
@@ -126,16 +127,53 @@ def as_list(value) -> list:
     return value if isinstance(value, list) else [value]
 
 
-def fetch(url: str, retries: int = 1) -> str:
+def fetch_bytes(url: str, retries: int = 1) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "stash-rules-build"})
     for attempt in range(retries):
         try:
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                return resp.read().decode()
+            with urllib.request.urlopen(req, timeout=300) as resp:
+                return resp.read()
         except OSError:
             if attempt == retries - 1:
                 raise
     raise AssertionError("unreachable")
+
+
+def fetch(url: str, retries: int = 1) -> str:
+    return fetch_bytes(url, retries).decode()
+
+
+CAIDA = "https://publicdata.caida.org/datasets/routing"
+APNIC_DELEGATED = "https://ftp.apnic.net/stats/apnic/delegated-apnic-latest"
+
+
+def apnic_asns(cc: str) -> set[int]:
+    """APNIC 统计文件里登记在该国家/地区（含 CNNIC 等 NIR 分配）的 AS 号"""
+    asns = set()
+    for line in fetch(APNIC_DELEGATED, retries=3).splitlines():
+        p = line.split("|")
+        if len(p) > 4 and p[1] == cc and p[2] == "asn":
+            start = int(p[3])
+            asns.update(range(start, start + int(p[4])))
+    if not asns:
+        raise ValueError(f"APNIC 统计文件里没有 {cc} 的 AS 号")
+    return asns
+
+
+def global_routes():
+    """CAIDA RouteViews prefix2as 最新一份（IPv4 rv2 + IPv6 rv6）→ [(网段, {origin AS})]。
+    多起源写成 `a_b`，AS set 写成 `a,b`，都拆成集合。"""
+    routes = []
+    for kind in ("routeviews-prefix2as", "routeviews6-prefix2as"):
+        log = fetch(f"{CAIDA}/{kind}/pfx2as-creation.log", retries=3)
+        path = [line.split()[-1] for line in log.splitlines() if line.strip() and not line.startswith("#")][-1]
+        text = gzip.decompress(fetch_bytes(f"{CAIDA}/{kind}/{path}", retries=3)).decode()
+        for line in text.splitlines():
+            net, length, origin = line.split()
+            asns = {int(a) for a in origin.replace("_", ",").split(",") if a.isdigit()}
+            routes.append((ipaddress.ip_network(f"{net}/{length}"), asns))
+        print(f"  RouteViews {path}")
+    return routes
 
 
 def source_networks(src: dict) -> list:
@@ -144,8 +182,21 @@ def source_networks(src: dict) -> list:
     asn   `asn`：AS 号或列表（RIPEstat 查询该 AS 当前宣告的前缀；响应偶尔被截断，所以重试）
     m365  Microsoft 365 IP 与 URL web 服务的 endpoints 接口；`areas` 按 serviceArea 过滤（Common/Exchange/SharePoint/Skype，缺省全取），
           `instance` 默认 worldwide
-    url   `url`：每行一个 CIDR 的文本，或 Google 风格 JSON；加 `keys` 则按顶层是 {键: [CIDR...]} 的 JSON 取这几个键（如 api.github.com/meta）"""
+    url   `url`：每行一个 CIDR 的文本，或 Google 风格 JSON；加 `keys` 则按顶层是 {键: [CIDR...]} 的 JSON 取这几个键（如 api.github.com/meta）
+    bgp   `origin_cc_not`：全球路由表里起源 AS 不登记在该国家/地区的前缀（多起源时有一个不是就算）。
+          路由表用 CAIDA RouteViews prefix2as，AS 归属只查 APNIC，所以只适用于亚太的国家/地区
+    任何来源都可以带 `exclude = [来源...]`，只从这一个来源里扣除"""
+    nets = _source_networks(src)
+    if "exclude" in src:
+        nets = subtract(nets, [n for s in src["exclude"] for n in source_networks(s)])
+    return nets
+
+
+def _source_networks(src: dict) -> list:
     kind = src["type"]
+    if kind == "bgp":
+        local = apnic_asns(src["origin_cc_not"])
+        return [net for net, asns in global_routes() if asns and not asns <= local]
     if kind == "cidr":
         return [ipaddress.ip_network(c, strict=False) for c in as_list(src["cidr"])]
     if kind == "asn":
@@ -172,16 +223,36 @@ def source_networks(src: dict) -> list:
     raise ValueError(f"未知的来源类型 {kind!r}")
 
 
+def _intervals(nets: list) -> list[list[int]]:
+    """网段 → 合并后的 [起, 止) 整数区间"""
+    out = []
+    for s, e in sorted((int(n.network_address), int(n.broadcast_address) + 1) for n in nets):
+        if out and s <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], e)
+        else:
+            out.append([s, e])
+    return out
+
+
 def subtract(nets: list, holes: list) -> list:
-    for hole in holes:
-        rest = []
-        for net in nets:
-            if net.version != hole.version or not net.overlaps(hole):
-                rest.append(net)
-            elif not net.subnet_of(hole):
-                rest += net.address_exclude(hole)
-        nets = rest
-    return nets
+    """按区间扫描做差集（扣除的可能是整张全球路由表，逐段 address_exclude 太慢）"""
+    result = []
+    for version, cls in ((4, ipaddress.IPv4Address), (6, ipaddress.IPv6Address)):
+        a = _intervals([n for n in nets if n.version == version])
+        b = _intervals([n for n in holes if n.version == version])
+        j = 0
+        for s, e in a:
+            while j < len(b) and b[j][1] <= s:
+                j += 1
+            k, cur = j, s
+            while k < len(b) and b[k][0] < e:
+                if b[k][0] > cur:
+                    result += ipaddress.summarize_address_range(cls(cur), cls(b[k][0] - 1))
+                cur = max(cur, b[k][1])
+                k += 1
+            if cur < e:
+                result += ipaddress.summarize_address_range(cls(cur), cls(e - 1))
+    return result
 
 
 def emit_ip(out: Path, name: str, nets: list, mihomo: str, note: str = "") -> bool:
@@ -266,7 +337,7 @@ def main() -> int:
             try:
                 nets = [n for src in add for n in source_networks(src)]
                 holes = [n for src in sub for n in source_networks(src)]
-            except (OSError, ValueError, KeyError) as e:
+            except (OSError, EOFError, ValueError, KeyError, IndexError) as e:
                 print(f"[ERROR] {target}: {e}", file=sys.stderr)
                 ok = False
                 continue

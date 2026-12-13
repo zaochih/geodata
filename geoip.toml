@@ -7,8 +7,23 @@
 #   { type = "m365", areas = ["Skype"] }                  Microsoft 365 endpoints 接口（areas 可选：Common/Exchange/SharePoint/Skype，缺省全取）
 #   { type = "asn", asn = [12345] }                     RIPEstat 查询该 AS 当前宣告的前缀（可写单个数字或列表）
 #   { type = "cidr", cidr = ["1.2.3.0/24"] }              直接写 CIDR（可写单个字符串或列表）
+#   { type = "bgp", origin_cc_not = "CN" }                全球路由表（CAIDA RouteViews prefix2as）里起源 AS 不登记在该国家/地区的前缀；
+#                                                         AS 归属只查 APNIC 统计文件，只适用于亚太的国家/地区
+# 任何来源都可以加 exclude = [来源...]，只从这一个来源里扣除（表级 exclude 扣的是全部来源的并集）。
 # 产物路径：release 分支 geoip/<name>.mrs（同名 .list 是明文，方便排查）。
 # 结果会合并相邻/重叠的网段。
+
+# 中国大陆直连用的 IP 段。
+#   china46：国内运营商 BGP 表里国内 AS 宣告的前缀，Xray 的 in-cn、Loyalsoldier 的 cn 都用这一路。
+#   china-rir46：APNIC/CNNIC 登记给国内的地址。按 BGP 做的列表收不到"国内登记、不对外宣告"的段（如网易 223.252.196.0/24），
+#   这类地址从境外节点连不上，只能直连。RIR 独有的部分里约 99.6% 在全球路由表里看不到（2026-12）；
+#   剩下约 370 个 /24 由境外 AS（Cogent、HGC 等）宣告，是在境外使用的，从 RIR 来源里扣掉，这部分以 china46 为准。
+#   全球路由表每天都变，和 asn 来源一样不参与"有没有新输入"的判断，随其他输入变化时顺带刷新。
+[cn]
+include = [
+  { type = "url", url = "https://raw.githubusercontent.com/gaoyifan/china-operator-ip/ip-lists/china46.txt" },
+  { type = "url", url = "https://raw.githubusercontent.com/gaoyifan/china-operator-ip/ip-lists/china-rir46.txt", exclude = [{ type = "bgp", origin_cc_not = "CN" }] },
+]
 
 # Telegram 官方公布的 DC / 客户端出口段，再加上 Telegram 自有 AS 当前宣告的前缀（官方列表里没有的段，如 95.161.72.0/21）。
 # AS 号与 Loyalsoldier/geoip 一致，前缀由 RIPEstat 查询，所以 AS 前缀只在构建时刻有效，不会随上游变化自动触发重建。
