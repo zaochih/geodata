@@ -78,3 +78,118 @@ regexp:(^|\.)xy-.*pcdn\.msstatic\.com$
 full:sd-gl.xinqiucc.com
 # 哔哩哔哩
 edge.mountaintoys.cn
+# 注册人北京喵斯拉（B 站关联公司），无网站
+solseed.cn
+solseedr.cn
+# 早期 tracker，如 hw-sh-pcdn-20.biliapi.net
+regexp:^[^.]*pcdn[^.]*\.biliapi\.net$
+# PCDN 节点用的伪装域名，2025-01-08、06-18、06-24 三批注册，都托管在 DNSPod
+abcdefgaijkl.com
+abcdegghijkl.com
+ijklmnopqrst.com
+lmnopqrstuvw.com
+opqrsduvwxyz.com
+qrstuvwxyzab.com
+zyxwvutsrqpo.com
+alphawebzzz.com
+clipspacexyy.com
+datapixelzzx.com
+flexcloudyz.com
+gliderboxxyy.com
+netvisorhub.com
+quantazoomz.com
+stormfluxixx.com
+techvortexz1.com
+zonerushappz.com
+
+# 爱奇艺、喜马拉雅、优酷、搜狐、TCL 电视（CIBN）
+tpa-hcdn.iqiyi.com
+pcdn.xmcdn.com
+regexp:^pis(-[^.-]+)?-pcdn\.youku\.com$
+p2p.tracker.tv.sohu.com
+pis-cnc-pcdn.cp31.ott.cibntv.net
+# 斗鱼、腾讯的同类前缀（SukkaW/Surge reject-no-drop）
+regexp:^(p2p|p2pchunk|dyp2p|p2plive)-[^.]+\.douyucdn\.cn$
+regexp:^p2p[^.]*\.qq\.com$
+
+# PCDN 服务商（SukkaW/Surge reject-no-drop、budaobu/rules）
+# 星域 / 节点之家
+p2cdn.com
+tianwenca.com
+# 云帆加速
+cdnnodedns.cn
+yfcdn.net
+yfcloud.com
+yfp2p.net
+# 派欧云 PCDN 调度与节点；ppinfra.com、ppio.com 是它的 AI 云，不拦
+nexusedgeio.com
+pocedsgslb.com
+ppgslb.cn
+ppgslb.com
+ppio.cloud
+ppiocdn.cn
+ppiocdn.com
+pyedsgslb.com
+# 臻选云（湖北）
+zhenidc.cn
+zhenxcloud.cn
+zhenxuancdn.cn
+zhenxuancloud.com
+zhenxuanidc.cn
+zhenxyun.cn
+zxycdn.cn
+# 七牛牛链云（Sukka 注 ietheivaicai.com 为牛链云 PCDN，*.ahdohpiechei.com 见于 B 站 PCDN 节点）；
+# 同组域名取自 DCloud HBuilderX 文档的 CDN 白名单，拦掉会影响走这组 CDN 的下载
+ahdohpiechei.com
+dooquuequezi.com
+gaetausohyei.com
+hiecheimaetu.com
+ietheivaicai.com
+iquaveizeeru.com
+kaiwaijaicai.com
+pouquiagievu.com
+roongeimahwo.com
+taishoopecei.com
+viwipiediema.com
+wiebaijitamo.com
+xionguamaqui.com
+zeicaefiegoh.com
+
+# PCDN 设备端（挖矿盒子上报、调度、管理）的厂商域名，cxw620/AdGuard-Rules 2023-02 版
+# 江西节点技术服务有限公司（szbdyd.com、pkoplink.com 已在上面）
+lbv1.com
+snodehome.cn
+snodehome.com
+snodehome.net
+snv1.com
+xingyouc.com
+xingyouyun.com
+# 深圳市网心科技有限公司（xycdn.com、onethingpcs.com、uhabo.com、kuiniuca.com 已在上面）
+0101cdn.com
+hiveshared.com
+ionecloud.cn
+miuapp.com.cn
+onething.net
+onethingc.com
+onethingcloud.cn
+onethingcloud.com
+onethingd.com
+onethingn.com
+onethingtech.com.cn
+onethingtech.net
+peiluyou.com
+seekr.com.cn
+walk-live.com
+wezhibo.net
+wezhibo.tv
+wzhibo.net
+wzhibo.tv
+xunleioa.com
+xycdn.net
+xycloud.com
+xylive.tv
+# 深圳聚网优速科技有限公司
+chinanetcdn.com
+galaxyclouds.cn
+galaxyclouds.com.cn
+galaxyclouds.net
