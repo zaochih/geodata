@@ -1,0 +1,6 @@
+# 2026-12-22 高德地图去广告 override（Stash）里的 3 个广告/CDN 域名，现有 category-ads-all 未覆盖。
+#   amap-aos-info-nogw.amap.com / free-aos-cdn-image.amap.com：高德 App 广告接口与广告图 CDN（精确）
+#   v.smtcdns.com：腾讯广告 CDN（DOMAIN-SUFFIX → 裸域名，匹配该域及其子域）
+full:amap-aos-info-nogw.amap.com
+full:free-aos-cdn-image.amap.com
+v.smtcdns.com
