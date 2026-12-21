@@ -12,13 +12,17 @@
 """
 import argparse
 import gzip
+import http.client
 import ipaddress
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
@@ -81,8 +85,7 @@ def plain_to_sets(path: Path, want_attr: str = ""):
 
 
 def url_to_sets(url: str):
-    with urllib.request.urlopen(url, timeout=120) as resp:
-        text = resp.read().decode()
+    text = fetch(url)
     suffixes, fulls = set(), set()
     for line in text.splitlines():
         line = line.strip()
@@ -129,24 +132,41 @@ def as_list(value) -> list:
     return value if isinstance(value, list) else [value]
 
 
-def fetch_bytes(url: str, retries: int = 1) -> bytes:
+RAW_GITHUB = re.compile(r"https://raw\.githubusercontent\.com/([^/]+/[^/]+)/([^/]+)/(.+)")
+
+
+def fetch_bytes(url: str, retries: int = 4) -> bytes:
+    """失败后按 5s、10s、20s… 退避重试；最终失败的异常信息里带上 URL"""
     headers = {"User-Agent": "stash-rules-build"}
-    # Actions runner 共用出口 IP，匿名请求 api.github.com 常被限流；只给 api.github.com 带 token，不发给其他站点
+    # Actions runner 共用出口 IP，匿名请求 GitHub 常被限流。有 token 时 raw 链接改走 contents 接口带 token 取原文，
+    # 和 api.github.com 一样按 token 计额度；token 只发给 api.github.com，不发给其他站点
     token = os.environ.get("GH_TOKEN")
-    if token and urllib.parse.urlsplit(url).hostname == "api.github.com":
+    req_url = url
+    if token and (m := RAW_GITHUB.fullmatch(url)):
+        repo, ref, path = m.groups()
+        req_url = f"https://api.github.com/repos/{repo}/contents/{path}?ref={ref}"
+        headers["Accept"] = "application/vnd.github.raw"
+    if token and urllib.parse.urlsplit(req_url).hostname == "api.github.com":
         headers["Authorization"] = f"Bearer {token}"
-    req = urllib.request.Request(url, headers=headers)
+    req = urllib.request.Request(req_url, headers=headers)
     for attempt in range(retries):
         try:
             with urllib.request.urlopen(req, timeout=300) as resp:
                 return resp.read()
-        except OSError:
+        except urllib.error.HTTPError as e:
+            # 4xx 重试也没用，限流（403/429）除外
+            if e.code < 500 and e.code not in (403, 429) or attempt == retries - 1:
+                raise OSError(f"{url}: {e}") from e
+        except (OSError, http.client.HTTPException) as e:
             if attempt == retries - 1:
-                raise
+                raise OSError(f"{url}: {e}") from e
+        delay = 5 * 2 ** attempt
+        print(f"  {url}: 第 {attempt + 1} 次失败，{delay}s 后重试", file=sys.stderr)
+        time.sleep(delay)
     raise AssertionError("unreachable")
 
 
-def fetch(url: str, retries: int = 1) -> str:
+def fetch(url: str, retries: int = 4) -> str:
     return fetch_bytes(url, retries).decode()
 
 
@@ -157,7 +177,7 @@ APNIC_DELEGATED = "https://ftp.apnic.net/stats/apnic/delegated-apnic-latest"
 def apnic_asns(cc: str) -> set[int]:
     """APNIC 统计文件里登记在该国家/地区（含 CNNIC 等 NIR 分配）的 AS 号"""
     asns = set()
-    for line in fetch(APNIC_DELEGATED, retries=3).splitlines():
+    for line in fetch(APNIC_DELEGATED).splitlines():
         p = line.split("|")
         if len(p) > 4 and p[1] == cc and p[2] == "asn":
             start = int(p[3])
@@ -172,9 +192,9 @@ def global_routes():
     多起源写成 `a_b`，AS set 写成 `a,b`，都拆成集合。"""
     routes = []
     for kind in ("routeviews-prefix2as", "routeviews6-prefix2as"):
-        log = fetch(f"{CAIDA}/{kind}/pfx2as-creation.log", retries=3)
+        log = fetch(f"{CAIDA}/{kind}/pfx2as-creation.log")
         path = [line.split()[-1] for line in log.splitlines() if line.strip() and not line.startswith("#")][-1]
-        text = gzip.decompress(fetch_bytes(f"{CAIDA}/{kind}/{path}", retries=3)).decode()
+        text = gzip.decompress(fetch_bytes(f"{CAIDA}/{kind}/{path}")).decode()
         for line in text.splitlines():
             net, length, origin = line.split()
             asns = {int(a) for a in origin.replace("_", ",").split(",") if a.isdigit()}
@@ -204,7 +224,7 @@ def _source_networks(src: dict) -> list:
     kind = src["type"]
     if kind == "derpmap":
         # 链接不写进 geoip.toml：没有 Last-Modified，写进去会让工作流每天都判定有变化
-        regions = json.loads(fetch("https://login.tailscale.com/derpmap/default", retries=3))["Regions"]
+        regions = json.loads(fetch("https://login.tailscale.com/derpmap/default"))["Regions"]
         ips = [n.get(k) for r in regions.values() for n in r["Nodes"] for k in ("IPv4", "IPv6")]
         return [ipaddress.ip_network(i) for i in ips if i and i != "none"]  # "none" 表示该节点不用这一族地址
     if kind == "bgp":
@@ -215,12 +235,12 @@ def _source_networks(src: dict) -> list:
     if kind == "asn":
         nets = []
         for asn in as_list(src["asn"]):
-            text = fetch(f"https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS{asn}", retries=3)
+            text = fetch(f"https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS{asn}")
             nets += [ipaddress.ip_network(p["prefix"]) for p in json.loads(text)["data"]["prefixes"]]
         return nets
     if kind == "m365":
         # 接口要求每次请求带一个随机 GUID 作为 clientrequestid
-        text = fetch(f"https://endpoints.office.com/endpoints/{src.get('instance', 'worldwide')}?clientrequestid={uuid.uuid4()}", retries=3)
+        text = fetch(f"https://endpoints.office.com/endpoints/{src.get('instance', 'worldwide')}?clientrequestid={uuid.uuid4()}")
         areas = src.get("areas")
         return [ipaddress.ip_network(i, strict=False) for e in json.loads(text) if areas is None or e["serviceArea"] in areas for i in e.get("ips", [])]
     if kind == "url":
