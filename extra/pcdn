@@ -78,9 +78,12 @@ regexp:(^|\.)xy-.*pcdn\.msstatic\.com$
 full:sd-gl.xinqiucc.com
 # 哔哩哔哩
 edge.mountaintoys.cn
-# 注册人北京喵斯拉（B 站关联公司），无网站
-solseed.cn
+# 注册人北京喵斯拉（B 站关联公司），无网站；solseed.cn 下见过非标准端口的 STUN 请求
 solseedr.cn
+# solseed.cn 整域拦截，但放行 upos-lcdn-cqgl01 / upos-lcdn-cqgl02：CNAME 到中国移动 CDN（cdn.chinamobile.com），不是 PCDN。
+# domain 规则无法排除子域名，RE2 又不支持 (?!)，所以逐字符列出「不以 cqgl01 / cqgl02 结尾」的情况
+full:solseed.cn
+regexp:([^12]|(^|[^0])[12]|(^|[^l])0[12]|(^|[^g])l0[12]|(^|[^q])gl0[12]|(^|[^c])qgl0[12])\.solseed\.cn$
 # 早期 tracker，如 hw-sh-pcdn-20.biliapi.net
 regexp:^[^.]*pcdn[^.]*\.biliapi\.net$
 # PCDN 节点用的伪装域名，2025-01-08、06-18、06-24 三批注册，都托管在 DNSPod
